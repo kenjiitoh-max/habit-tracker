@@ -6,6 +6,7 @@ export default defineConfig({
   base: '/habit-tracker/',
   plugins: [react(), VitePWA({
     registerType: 'autoUpdate',
+    injectRegister: null,
     scope: '/habit-tracker/',
     includeAssets: ['icons/*.png'],
     manifest: {
