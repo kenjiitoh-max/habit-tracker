@@ -66,9 +66,9 @@ export default function StudyTime({ date, repository, onChange }: Props) {
   } catch { minutes = null }
 
   function repeatPrevious() {
-    if (!previous) return
     try {
-      for (const [service, value] of previous.minutes) repository.saveMinutes(date, service, value)
+      const latest = previousDay(repository.listDays(), date)
+      for (const [service, value] of latest?.minutes ?? []) repository.saveMinutes(date, service, value)
       setRepeatError(false)
     } catch { setRepeatError(true) }
     setVersion((value) => value + 1)
