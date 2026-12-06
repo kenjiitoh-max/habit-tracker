@@ -56,7 +56,7 @@ function previousDay(days: StudyDays, date: string) {
 }
 
 export default function StudyTime({ date, repository, onChange }: Props) {
-  const [version, setVersion] = useState(0)
+  const [versions, setVersions] = useState<Partial<Record<StudyService, number>>>({})
   const [repeatError, setRepeatError] = useState(false)
   let minutes: ReturnType<typeof repository.getMinutes> | null
   let previous: ReturnType<typeof previousDay> = undefined
@@ -66,12 +66,16 @@ export default function StudyTime({ date, repository, onChange }: Props) {
   } catch { minutes = null }
 
   function repeatPrevious() {
+    const saved: StudyService[] = []
     try {
       const latest = previousDay(repository.listDays(), date)
-      for (const [service, value] of latest?.minutes ?? []) repository.saveMinutes(date, service, value)
+      for (const [service, value] of latest?.minutes ?? []) {
+        repository.saveMinutes(date, service, value)
+        saved.push(service)
+      }
       setRepeatError(false)
     } catch { setRepeatError(true) }
-    setVersion((value) => value + 1)
+    setVersions((items) => ({ ...items, ...Object.fromEntries(saved.map((service) => [service, (items[service] ?? 0) + 1])) }))
     onChange?.()
   }
 
@@ -86,7 +90,7 @@ export default function StudyTime({ date, repository, onChange }: Props) {
             {repeatError && <p className="study-time-status error" role="alert">保存できませんでした。もう一度お試しください。</p>}
           </div>}
           {(Object.keys(studyServices) as StudyService[]).map((service) => (
-            <MinutesForm key={`${service}-${version}`} service={service} minutes={minutes[service]}
+            <MinutesForm key={`${service}-${versions[service] ?? 0}`} service={service} minutes={minutes[service]}
               save={(value) => { repository.saveMinutes(date, service, value); onChange?.() }} />
           ))}
         </> : <p className="error" role="alert">学習時間を読み込めませんでした。再読み込みしてください。</p>}
