@@ -51,6 +51,12 @@ function toInput(exerciseId: string, weight: string, reps: string, bodyweight: b
   return { exerciseId, reps: Number(reps), ...(bodyweight ? {} : { weightKg: Number(weight) }) }
 }
 
+function latestExerciseId(sets: WorkoutSet[], items: Exercise[]) {
+  const ids = new Set(items.map((item) => item.id))
+  return sets.filter((set) => ids.has(set.exerciseId))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0]?.exerciseId
+}
+
 export default function WorkoutSets({ date, repository, workoutRepository, onChange }: Props) {
   const [sets, setSets] = useState<WorkoutSet[] | null>(() => {
     try { return workoutRepository.listSets(date) }
@@ -93,10 +99,13 @@ export default function WorkoutSets({ date, repository, workoutRepository, onCha
     repository.listExercises().then((items) => {
       if (!active) return
       setExercises(items)
-      selectExercise(items[0]?.id || '', items)
+      let lastId: string | undefined
+      try { lastId = latestExerciseId(workoutRepository.listAllSets(), items) }
+      catch { /* Unreadable history falls back to the first exercise. */ }
+      selectExercise(lastId ?? items[0]?.id ?? '', items)
     }).catch(() => { if (active) setLoadError(true) })
     return () => { active = false }
-  }, [repository, selectExercise])
+  }, [repository, workoutRepository, selectExercise])
 
   const exerciseById = new Map(exercises.map((item) => [item.id, item]))
   const isBodyweightSet = (set: WorkoutSet) => set.weightKg === undefined

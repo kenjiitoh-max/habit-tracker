@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { cardioTypes } from './lib/cardio'
-import type { CardioRepository, CardioSession } from './lib/cardio'
+import type { CardioInput, CardioRepository, CardioSession } from './lib/cardio'
 
 export default function Cardio({ date, repository, onChange }: { date: string; repository: CardioRepository; onChange: () => void }) {
   const [sessions, setSessions] = useState(() => repository.listSessions())
@@ -15,11 +15,14 @@ export default function Cardio({ date, repository, onChange }: { date: string; r
   function reset() {
     setEditing(null); setMinutes(''); setDistance(''); pendingId.current = null
   }
+  const last = [...sessions].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0]
   function save(event: FormEvent) {
     event.preventDefault()
+    store({ type, minutes: Number(minutes), ...(distance === '' ? {} : { distanceKm: Number(distance) }) })
+  }
+  function store(input: CardioInput) {
     setError(''); setStatus('')
     try {
-      const input = { type, minutes: Number(minutes), ...(distance === '' ? {} : { distanceKm: Number(distance) }) }
       if (editing) repository.updateSession(editing, input)
       else {
         pendingId.current ??= crypto.randomUUID()
@@ -38,6 +41,10 @@ export default function Cardio({ date, repository, onChange }: { date: string; r
   return <section className="habit-card workout-sets cardio" aria-labelledby="cardio-heading">
     <h2 id="cardio-heading">有酸素運動</h2>
     <p className="field-note">歩いた時間も、今日の一歩に。1記録につき +10 XP</p>
+    {last && !editing && <div className="previous-set">
+      <p className="field-note">前回（{last.date}）：{last.type} · {last.minutes}分{last.distanceKm === undefined ? '' : ` · ${last.distanceKm} km`}</p>
+      <button type="button" className="primary add-set-button" onClick={() => store({ type: last.type, minutes: last.minutes, ...(last.distanceKm === undefined ? {} : { distanceKm: last.distanceKm }) })}>前回と同じ</button>
+    </div>}
     <form onSubmit={save} noValidate>
       <label htmlFor="cardio-type">運動の種類</label>
       <select id="cardio-type" value={type} onChange={(event) => setType(event.target.value as CardioSession['type'])}>{cardioTypes.map((item) => <option key={item}>{item}</option>)}</select>
